@@ -157,8 +157,8 @@ struct MetadataView: View {
             let chars = text.count
             let words = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
             let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count
-            var parts = ["\(chars.formatted()) characters", "\(words.formatted()) words"]
-            if lines > 1 { parts.append("\(lines.formatted()) lines") }
+            var parts = [Self.count(chars, "character"), Self.count(words, "word")]
+            if lines > 1 { parts.append(Self.count(lines, "line")) }
             if item.rtf != nil { parts.append("formatted") }
             return parts.joined(separator: " · ")
         case .image:
@@ -170,8 +170,11 @@ struct MetadataView: View {
             }
             return parts.isEmpty ? "Image" : parts.joined(separator: " · ")
         case .file:
-            let count = item.filePaths?.count ?? 0
-            return "\(count) file\(count == 1 ? "" : "s")"
+            return Self.count(item.filePaths?.count ?? 0, "file")
         }
+    }
+
+    private static func count(_ n: Int, _ noun: String) -> String {
+        "\(n.formatted()) \(noun)\(n == 1 ? "" : "s")"
     }
 }

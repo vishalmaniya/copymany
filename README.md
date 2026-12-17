@@ -2,6 +2,27 @@
 
 A multi-item clipboard for macOS. Copy as many things as you like, press **⌘⇧V**, and pick what to paste.
 
+**[⬇ Download the latest release](https://github.com/vishalmaniya/clipstack/releases/latest)** · macOS 14+ · Apple Silicon
+
+![ClipStack showing clipboard history with a code snippet in the preview pane](docs/screenshots/01-history.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Image preview](docs/screenshots/02-image-preview.png) | ![Searching history](docs/screenshots/03-search.png) |
+| **Images too.** Screenshots and copied images are saved with a preview. | **Search as you type.** Results narrow with every key. |
+| ![Pinned items](docs/screenshots/04-pinned.png) | ![Light mode with a link preview](docs/screenshots/05-light.png) |
+| **Pin what you reuse.** Addresses, queries and snippets stay forever. | **Light and dark.** Follows your system appearance. |
+
+<p align="center">
+  <img src="docs/screenshots/06-settings.png" width="420" alt="ClipStack settings window">
+  <br>
+  <b>Settings:</b> change the shortcut, choose how much history to keep, and block apps.
+</p>
+
+## Features
+
 - **Everything you copy is kept**: text, links, images and files, with the app it came from.
 - **Search as you type** across your whole history.
 - **Preview pane**: see the full text, image or file list before you paste.
