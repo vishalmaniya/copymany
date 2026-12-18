@@ -14,7 +14,9 @@ enum PasteService {
             if !plain, let rtf = item.rtf { pb.setData(rtf, forType: .rtf) }
             pb.setString(item.text ?? "", forType: .string)
         case .image:
-            if let url = HistoryStore.shared.imageURL(for: item), let data = try? Data(contentsOf: url) {
+            if plain, let text = item.plainText {
+                pb.setString(text, forType: .string)
+            } else if let url = HistoryStore.shared.imageURL(for: item), let data = try? Data(contentsOf: url) {
                 pb.setData(data, forType: .png)
                 if let tiff = NSImage(data: data)?.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
             }
@@ -29,18 +31,56 @@ enum PasteService {
         ClipboardMonitor.shared.syncChangeCount()
     }
 
+    /// Puts several items on the clipboard as one. Returns false if they can't be combined,
+    /// for example a screenshot together with text.
+    static func copyTogether(_ items: [ClipItem], separator: String) -> Bool {
+        if items.allSatisfy({ $0.kind == .file }) {
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.writeObjects(items.flatMap { $0.filePaths ?? [] }.map { URL(fileURLWithPath: $0) as NSURL })
+        } else if let text = joinedText(items, separator: separator) {
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(text, forType: .string)
+        } else {
+            return false
+        }
+        ClipboardMonitor.shared.syncChangeCount()
+        return true
+    }
+
+    /// Text and links joined in order, or nil if any item isn't text.
+    static func joinedText(_ items: [ClipItem], separator: String) -> String? {
+        guard !items.isEmpty, items.allSatisfy({ $0.kind == .text || $0.kind == .link }) else { return nil }
+        return items.map { $0.text ?? "" }.joined(separator: separator)
+    }
+
+    /// Pastes several items at once, in the order they were picked. A mix that can't be
+    /// combined goes to the Paste Queue instead, one ⌘V per item.
+    static func pasteTogether(_ items: [ClipItem], copyOnly: Bool) {
+        guard copyTogether(items, separator: AppSettings.shared.joinStyle.separator) else {
+            PasteQueue.shared.start(with: items)
+            return
+        }
+        finish(copyOnly: copyOnly, label: "Copied \(items.count) items")
+    }
+
     /// Copies the item, moves it to the top of history, then pastes it into the frontmost app.
     static func paste(_ item: ClipItem, plain: Bool = false, copyOnly: Bool = false) {
         copy(item, plain: plain)
         HistoryStore.shared.markUsed(item.id)
 
+        finish(copyOnly: copyOnly, label: "Copied")
+    }
+
+    private static func finish(copyOnly: Bool, label: String) {
         if copyOnly || !AppSettings.shared.pasteDirectly {
-            Toast.show("Copied", subtitle: "Press ⌘V to paste", symbol: "doc.on.doc.fill")
+            Toast.show(label, subtitle: "Press ⌘V to paste", symbol: "doc.on.doc.fill")
             return
         }
         guard Permissions.isTrusted else {
-            Toast.show("Copied — press ⌘V to paste",
-                       subtitle: "Allow Accessibility in Settings so ClipStack can paste for you",
+            Toast.show("\(label). Press ⌘V to paste",
+                       subtitle: "Allow Accessibility in Settings so CopyMany can paste for you",
                        symbol: "exclamationmark.triangle.fill")
             return
         }

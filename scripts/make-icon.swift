@@ -1,9 +1,11 @@
-// Draws the ClipStack app icon as a 1024×1024 PNG.
-// Usage: swift scripts/make-icon.swift <output.png>
+// Draws the CopyMany app icon as a 1024×1024 PNG: three numbered cards, pasted in order.
+// Usage: swift scripts/make-icon.swift <output.png> [--mark]
+// --mark leaves out the Dock margin and shadow, for favicons and avatars.
 import AppKit
 
 let side = 1024
 let output = CommandLine.arguments.dropFirst().first ?? "icon_1024.png"
+let markOnly = CommandLine.arguments.contains("--mark")
 
 guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side,
                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -11,59 +13,60 @@ guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixels
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 
+let yellow = NSColor(srgbRed: 1.0, green: 0.816, blue: 0.180, alpha: 1)
+let ink = NSColor(srgbRed: 0.086, green: 0.086, blue: 0.102, alpha: 1)
+
+if markOnly {
+    let t = NSAffineTransform()
+    t.scale(by: 1024.0 / 824.0)
+    t.translateX(by: -100, yBy: -100)
+    t.concat()
+}
+
 let body = NSRect(x: 100, y: 100, width: 824, height: 824)
 let bodyPath = NSBezierPath(roundedRect: body, xRadius: 186, yRadius: 186)
-
 NSGraphicsContext.saveGraphicsState()
-let shadow = NSShadow()
-shadow.shadowColor = NSColor.black.withAlphaComponent(0.28)
-shadow.shadowBlurRadius = 28
-shadow.shadowOffset = NSSize(width: 0, height: -10)
-shadow.set()
-NSColor.black.setFill()
+if !markOnly {
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.28)
+    shadow.shadowBlurRadius = 28
+    shadow.shadowOffset = NSSize(width: 0, height: -10)
+    shadow.set()
+}
+yellow.setFill()
 bodyPath.fill()
 NSGraphicsContext.restoreGraphicsState()
 
-let gradient = NSGradient(colors: [
-    NSColor(srgbRed: 0.27, green: 0.38, blue: 0.99, alpha: 1),
-    NSColor(srgbRed: 0.55, green: 0.30, blue: 0.96, alpha: 1),
-    NSColor(srgbRed: 0.80, green: 0.32, blue: 0.86, alpha: 1),
-])!
-gradient.draw(in: bodyPath, angle: -55)
-
-// Soft top highlight
-let highlight = NSGradient(colors: [NSColor.white.withAlphaComponent(0.18), NSColor.white.withAlphaComponent(0)])!
-highlight.draw(in: bodyPath, angle: -90)
-
-func card(_ rect: NSRect, alpha: CGFloat, shadowed: Bool = false) -> NSBezierPath {
-    let path = NSBezierPath(roundedRect: rect, xRadius: 52, yRadius: 52)
-    NSGraphicsContext.saveGraphicsState()
-    if shadowed {
-        let s = NSShadow()
-        s.shadowColor = NSColor(srgbRed: 0.15, green: 0.05, blue: 0.4, alpha: 0.35)
-        s.shadowBlurRadius = 30
-        s.shadowOffset = NSSize(width: 0, height: -14)
-        s.set()
-    }
-    NSColor.white.withAlphaComponent(alpha).setFill()
-    path.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    return path
+func number(_ text: String, size: CGFloat, color: NSColor, center: NSPoint) {
+    let base = NSFont.systemFont(ofSize: size, weight: .heavy)
+    let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+    let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+    let line = CTLineCreateWithAttributedString(string)
+    let context = NSGraphicsContext.current!.cgContext
+    context.textPosition = .zero  // bounds are measured from here
+    let bounds = CTLineGetImageBounds(line, context)
+    context.textPosition = CGPoint(x: center.x - bounds.midX, y: center.y - bounds.midY)
+    CTLineDraw(line, context)
 }
 
-let front = NSRect(x: 262, y: 218, width: 430, height: 500)
-_ = card(front.offsetBy(dx: 76, dy: 76), alpha: 0.28)
-_ = card(front.offsetBy(dx: 38, dy: 38), alpha: 0.5)
-_ = card(front, alpha: 1, shadowed: true)
+let cardSide: CGFloat = 384
+let step: CGFloat = 116
+let start = NSPoint(x: 512 - (cardSide + 2 * step) / 2, y: 512 - (cardSide + 2 * step) / 2)
 
-// Text lines on the front card
-let lineColor = NSColor(srgbRed: 0.40, green: 0.33, blue: 0.95, alpha: 1)
-let widths: [CGFloat] = [300, 340, 250, 320, 190]
-for (i, w) in widths.enumerated() {
-    let y = front.maxY - 100 - CGFloat(i) * 72
-    let alpha: CGFloat = i == 0 ? 0.95 : 0.28
-    lineColor.withAlphaComponent(alpha).setFill()
-    NSBezierPath(roundedRect: NSRect(x: front.minX + 56, y: y, width: w, height: 30), xRadius: 15, yRadius: 15).fill()
+// Back to front: 3, 2, 1. Each card is cut away from the one behind it by a yellow edge.
+for index in [2, 1, 0] {
+    let rect = NSRect(x: start.x + CGFloat(index) * step, y: start.y + CGFloat(index) * step,
+                      width: cardSide, height: cardSide)
+    let gap: CGFloat = 22
+    yellow.setFill()
+    NSBezierPath(roundedRect: rect.insetBy(dx: -gap, dy: -gap), xRadius: 78 + gap, yRadius: 78 + gap).fill()
+    ink.setFill()
+    NSBezierPath(roundedRect: rect, xRadius: 78, yRadius: 78).fill()
+    if index == 0 {
+        number("1", size: 290, color: yellow, center: NSPoint(x: rect.midX - 6, y: rect.midY))
+    } else {
+        number("\(index + 1)", size: 92, color: yellow, center: NSPoint(x: rect.maxX - 62, y: rect.maxY - 60))
+    }
 }
 
 NSGraphicsContext.restoreGraphicsState()

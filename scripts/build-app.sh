@@ -1,28 +1,39 @@
 #!/bin/bash
-# Builds build/ClipStack.app from the Swift package.
-# Set SIGN_IDENTITY to a code-signing identity to sign with it; ad-hoc signing is the default.
+# Builds build/CopyMany.app from the Swift package.
+#   SIGN_IDENTITY  code-signing identity; ad-hoc signing is the default
+#   UNIVERSAL=1    build for Apple silicon and Intel (default: this Mac only)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="build/ClipStack.app"
+APP="build/CopyMany.app"
 ICON="Resources/AppIcon.icns"
+IDENTITY="${SIGN_IDENTITY:--}"
 
-if [ ! -f "$ICON" ]; then
-  ./scripts/make-icon.sh
-fi
+[ -f "$ICON" ] || ./scripts/make-icon.sh
 
-echo "› Compiling (release)…"
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/ClipStack"
-
-echo "› Assembling ${APP}…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/ClipStack"
+
+if [ "${UNIVERSAL:-0}" = 1 ]; then
+  BINARIES=()
+  for arch in arm64 x86_64; do
+    echo "› Compiling for ${arch}…"
+    swift build -c release --product CopyMany --triple "${arch}-apple-macosx14.0"
+    BINARIES+=("$(swift build -c release --triple "${arch}-apple-macosx14.0" --show-bin-path)/CopyMany")
+  done
+  lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/CopyMany"
+else
+  echo "› Compiling…"
+  swift build -c release --product CopyMany
+  cp "$(swift build -c release --show-bin-path)/CopyMany" "$APP/Contents/MacOS/CopyMany"
+fi
+
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$ICON" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "› Signing…"
-codesign --force --options runtime --sign "${SIGN_IDENTITY:--}" --identifier dev.clipstack.app "$APP"
+SIGN_ARGS=(--force --options runtime --identifier io.github.vishalmaniya.copymany --sign "$IDENTITY")
+[ "$IDENTITY" = "-" ] || SIGN_ARGS+=(--timestamp)
+codesign "${SIGN_ARGS[@]}" "$APP"
 
-echo "✓ Built $APP"
+echo "✓ Built $APP ($(lipo -archs "$APP/Contents/MacOS/CopyMany"))"

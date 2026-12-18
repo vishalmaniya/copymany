@@ -39,7 +39,7 @@ final class ClipboardMonitor {
         timer = t
     }
 
-    /// Call after ClipStack itself writes to the pasteboard so the write isn't captured again.
+    /// Call after CopyMany itself writes to the pasteboard so the write isn't captured again.
     func syncChangeCount() {
         lastChangeCount = NSPasteboard.general.changeCount
     }
@@ -74,7 +74,7 @@ final class ClipboardMonitor {
         } else if let raw = pb.string(forType: .string),
                   !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let text = raw.utf16.count > Self.maxTextLength ? String(raw.prefix(Self.maxTextLength)) : raw
-            let hash = Self.hash("text:" + text)
+            let hash = Self.textHash(text)
             if let existing = store.bump(hash: hash) { return existing }
             let rtf = pb.data(forType: .rtf).flatMap { $0.count <= 1_000_000 ? $0 : nil }
             item = ClipItem(kind: Self.isLink(text) ? .link : .text, text: text, rtf: rtf, contentHash: hash)
@@ -91,6 +91,7 @@ final class ClipboardMonitor {
         item.sourceBundleID = bundleID
         item.sourceAppName = app?.localizedName
         store.add(item)
+        if item.kind == .image { TextRecognizer.shared.read(item) }
         return item
     }
 
@@ -112,6 +113,8 @@ final class ClipboardMonitor {
         if scheme == "mailto" { return true }
         return ["http", "https", "ftp"].contains(scheme) && url.host != nil
     }
+
+    static func textHash(_ text: String) -> String { hash("text:" + text) }
 
     private static func hash(_ string: String) -> String { hash(Data(string.utf8)) }
 

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Carbon.HIToolbox
 
-/// A floating panel that takes keyboard focus without activating ClipStack,
+/// A floating panel that takes keyboard focus without activating CopyMany,
 /// so the app you were typing in stays frontmost and receives the paste.
 final class ClipPanel: NSPanel {
     var onResignKey: (() -> Void)?
@@ -36,6 +36,27 @@ final class PanelModel: ObservableObject {
     @Published var filter: ClipFilter = .all { didSet { if filter != oldValue { selectedID = nil } } }
     @Published var selectedID: UUID?
     @Published private(set) var focusToken = UUID()
+    /// Items picked to paste together, in paste order. Picks survive searching and filtering.
+    @Published private(set) var picked: [UUID] = []
+
+    var pickedItems: [ClipItem] {
+        picked.compactMap { id in HistoryStore.shared.items.first { $0.id == id } }
+    }
+
+    func togglePick(_ id: UUID) {
+        if let index = picked.firstIndex(of: id) { picked.remove(at: index) } else { picked.append(id) }
+    }
+
+    func clearPicks() { picked = [] }
+
+    /// ⇧↓ and ⇧↑: pick the current item, move, and pick the next one.
+    func extendPick(_ delta: Int) {
+        let items = visibleItems
+        guard let current = selected(in: items) else { return }
+        if !picked.contains(current.id) { picked.append(current.id) }
+        move(delta)
+        if let next = selected(in: items), !picked.contains(next.id) { picked.append(next.id) }
+    }
 
     var visibleItems: [ClipItem] {
         let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -50,6 +71,7 @@ final class PanelModel: ObservableObject {
         query = ""
         filter = .all
         selectedID = nil
+        picked = []
         focusToken = UUID()
     }
 
@@ -71,6 +93,7 @@ final class PanelModel: ObservableObject {
         guard let item = selected(in: items), let index = items.firstIndex(of: item) else { return }
         let neighbour = index + 1 < items.count ? items[index + 1] : (index > 0 ? items[index - 1] : nil)
         HistoryStore.shared.delete(item.id)
+        picked.removeAll { $0 == item.id }
         selectedID = neighbour?.id
     }
 
@@ -116,11 +139,32 @@ final class PanelController {
         PasteService.paste(item, plain: plain, copyOnly: copyOnly)
     }
 
+    func pastePicked(copyOnly: Bool = false) {
+        let items = model.pickedItems
+        hide()
+        if items.count == 1 { PasteService.paste(items[0], copyOnly: copyOnly) }
+        else { PasteService.pasteTogether(items, copyOnly: copyOnly) }
+    }
+
+    func queuePicked() {
+        let items = model.pickedItems
+        hide()
+        PasteQueue.shared.start(with: items)
+    }
+
+    func editSnippet(_ item: ClipItem?) {
+        hide()
+        SnippetEditorController.shared.show(editing: item)
+    }
+
     private func makePanel() -> ClipPanel {
         let panel = ClipPanel(contentRect: NSRect(origin: .zero, size: Self.size))
         let root = PanelView(
             model: model,
             onPick: { [weak self] item, plain in self?.pick(item, plain: plain) },
+            onPastePicked: { [weak self] in self?.pastePicked() },
+            onQueuePicked: { [weak self] in self?.queuePicked() },
+            onEdit: { [weak self] in self?.editSnippet($0) },
             onOpenSettings: { [weak self] in
                 self?.hide()
                 SettingsWindowController.shared.show()
@@ -166,7 +210,15 @@ final class PanelController {
 
         switch code {
         case kVK_Escape:
-            if model.query.isEmpty { hide() } else { model.query = "" }
+            if !model.query.isEmpty { model.query = "" }
+            else if !model.picked.isEmpty { model.clearPicks() }
+            else { hide() }
+            return true
+        case kVK_DownArrow where mods == .shift:
+            model.extendPick(1)
+            return true
+        case kVK_UpArrow where mods == .shift:
+            model.extendPick(-1)
             return true
         case kVK_DownArrow:
             model.move(mods.contains(.command) ? 10_000 : 1)
@@ -175,7 +227,9 @@ final class PanelController {
             model.move(mods.contains(.command) ? -10_000 : -1)
             return true
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            if let item = model.selected(in: model.visibleItems) {
+            if !model.pickedItems.isEmpty {
+                if mods.contains(.option) { queuePicked() } else { pastePicked(copyOnly: mods.contains(.command)) }
+            } else if let item = model.selected(in: model.visibleItems) {
                 pick(item, plain: mods.contains(.shift), copyOnly: mods.contains(.command))
             }
             return true
@@ -199,6 +253,15 @@ final class PanelController {
         switch code {
         case kVK_ANSI_P:
             model.togglePinSelected()
+            return true
+        case kVK_ANSI_S:
+            if let item = model.selected(in: model.visibleItems) { model.togglePick(item.id) }
+            return true
+        case kVK_ANSI_N:
+            editSnippet(nil)
+            return true
+        case kVK_ANSI_E:
+            if let item = model.selected(in: model.visibleItems) { editSnippet(item) }
             return true
         case kVK_ANSI_Comma:
             hide()

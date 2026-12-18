@@ -18,11 +18,23 @@ final class PasteQueue: ObservableObject {
         isActive ? stop(announce: true) : start()
     }
 
-    func start() {
+    /// Starts the queue with items already picked from the history.
+    func start(with picked: [ClipItem]) {
+        guard let head = picked.first else { return }
+        if isActive { stop(announce: false) }
+        start(announce: false)
+        guard isActive else { return }
+        items = picked
+        PasteService.copy(head)
+        Toast.show("\(picked.count) items queued",
+                   subtitle: "Press ⌘V once for each item", symbol: "list.number")
+    }
+
+    func start(announce: Bool = true) {
         guard Permissions.isTrusted else {
             Permissions.prompt()
             Toast.show("Paste Queue needs Accessibility access",
-                       subtitle: "Turn on ClipStack in System Settings › Privacy & Security › Accessibility",
+                       subtitle: "Turn on CopyMany in System Settings › Privacy & Security › Accessibility",
                        symbol: "exclamationmark.triangle.fill")
             return
         }
@@ -31,6 +43,7 @@ final class PasteQueue: ObservableObject {
         keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { PasteQueue.shared.handle(event) }
         }
+        guard announce else { return }
         Toast.show("Paste Queue on",
                    subtitle: "Copy items in order, then paste them one by one with ⌘V",
                    symbol: "list.number")

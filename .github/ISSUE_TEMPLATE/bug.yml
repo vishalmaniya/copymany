@@ -1,0 +1,19 @@
+name: Something isn't working
+description: Report a problem with CopyMany
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Please don't paste private clipboard contents.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Which app were you pasting into?
+  - type: input
+    attributes:
+      label: CopyMany and macOS versions
+      placeholder: CopyMany 1.1.0, macOS 26.2
+    validations:
+      required: true

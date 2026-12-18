@@ -80,6 +80,33 @@ enum KeyboardLayout {
     }
 }
 
+/// What goes between items when several are pasted together.
+enum JoinStyle: String, CaseIterable, Identifiable {
+    case newline, blankLine, space, comma, tab
+
+    var id: String { rawValue }
+
+    var separator: String {
+        switch self {
+        case .newline: return "\n"
+        case .blankLine: return "\n\n"
+        case .space: return " "
+        case .comma: return ", "
+        case .tab: return "\t"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .newline: return "New line"
+        case .blankLine: return "Blank line"
+        case .space: return "Space"
+        case .comma: return "Comma"
+        case .tab: return "Tab (fills spreadsheet columns)"
+        }
+    }
+}
+
 enum PopupPosition: String, CaseIterable, Identifiable {
     case center, cursor
 
@@ -117,6 +144,8 @@ final class AppSettings: ObservableObject {
         static let pasteDirectly = "pasteDirectly"
         static let popupPosition = "popupPosition"
         static let excludedApps = "excludedApps"
+        static let joinStyle = "joinStyle"
+        static let readTextInImages = "readTextInImages"
         static let hasLaunchedBefore = "hasLaunchedBefore"
     }
 
@@ -130,6 +159,8 @@ final class AppSettings: ObservableObject {
     @Published var captureImages: Bool { didSet { defaults.set(captureImages, forKey: Keys.captureImages) } }
     @Published var pasteDirectly: Bool { didSet { defaults.set(pasteDirectly, forKey: Keys.pasteDirectly) } }
     @Published var popupPosition: PopupPosition { didSet { defaults.set(popupPosition.rawValue, forKey: Keys.popupPosition) } }
+    @Published var joinStyle: JoinStyle { didSet { defaults.set(joinStyle.rawValue, forKey: Keys.joinStyle) } }
+    @Published var readTextInImages: Bool { didSet { defaults.set(readTextInImages, forKey: Keys.readTextInImages) } }
     @Published var excludedApps: [String] { didSet { defaults.set(excludedApps, forKey: Keys.excludedApps) } }
 
     var hasLaunchedBefore: Bool {
@@ -144,6 +175,8 @@ final class AppSettings: ObservableObject {
             Keys.captureImages: true,
             Keys.pasteDirectly: true,
             Keys.popupPosition: PopupPosition.center.rawValue,
+            Keys.joinStyle: JoinStyle.newline.rawValue,
+            Keys.readTextInImages: true,
             Keys.excludedApps: [String](),
         ])
         if let data = defaults.data(forKey: Keys.shortcut),
@@ -157,6 +190,8 @@ final class AppSettings: ObservableObject {
         captureImages = defaults.bool(forKey: Keys.captureImages)
         pasteDirectly = defaults.bool(forKey: Keys.pasteDirectly)
         popupPosition = PopupPosition(rawValue: defaults.string(forKey: Keys.popupPosition) ?? "") ?? .center
+        joinStyle = JoinStyle(rawValue: defaults.string(forKey: Keys.joinStyle) ?? "") ?? .newline
+        readTextInImages = defaults.bool(forKey: Keys.readTextInImages)
         excludedApps = defaults.stringArray(forKey: Keys.excludedApps) ?? []
     }
 
