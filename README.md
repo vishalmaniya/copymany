@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/mark.png" width="112" alt="CopyMany icon: three cards numbered 1, 2 and 3"></p>
 <h1 align="center">CopyMany</h1>
 <p align="center"><b>Copy many. Paste in order.</b><br>A free, open-source clipboard manager for Mac.</p>
-<p align="center"><a href="https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip"><b>Download for Mac</b></a> · <a href="https://vishalmaniya.github.io/copymany/">Website</a> · macOS 14+, Apple silicon and Intel</p>
+<p align="center"><b>Signed download coming soon.</b> Until then, <a href="#install">build it yourself</a> in a few minutes. · macOS 14+, Apple silicon and Intel</p>
 
 ![Opening CopyMany, numbering three items, and pasting them together in order](docs/screenshots/demo.gif)
 
@@ -60,17 +60,21 @@ If you select a mix that can't be joined, such as a screenshot and some text, Co
 
 ## Install
 
-1. [Download CopyMany.zip](https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip), unzip it, and drag CopyMany into Applications.
-2. Open it and follow the welcome window.
+A signed download is coming soon. For now, build it on your Mac. You need the Xcode Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/vishalmaniya/copymany.git
+cd copymany
+make install       # build, copy to /Applications, open
+```
+
+Then follow the welcome window. The 1.0 release is the older ClipStack app, without the features above.
 
 **Coming from ClipStack?** CopyMany 1.1 is ClipStack with a new name. It brings your history along the first time it opens. Your settings start fresh, and you'll need to allow Accessibility access again. Delete ClipStack from Applications afterwards.
 
-### Build it yourself
-
-You need the Xcode Command Line Tools (`xcode-select --install`).
+### Development
 
 ```bash
-make install       # build, copy to /Applications, open
 make test          # run the tests
 make screenshots   # redraw the images on this page from sample data
 ```
