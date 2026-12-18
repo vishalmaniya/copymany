@@ -28,8 +28,7 @@ A signed and notarized app opens with a normal double-click. Don't publish a rel
 
 ### First signed release only
 
-- Put the download button back in `README.md`, linking to `https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip`, and replace the build steps under Install.
-- Turn on GitHub Pages (branch `main`, folder `/docs`), then add the website link to the README and the repo.
+- Put the download buttons back in `README.md` and `docs/index.html` (two there), replacing the "coming soon" notes. Link them to `https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip`. Replace the build steps under Install in the README.
 
 ## Homebrew
 

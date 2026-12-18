@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/mark.png" width="112" alt="CopyMany icon: three cards numbered 1, 2 and 3"></p>
 <h1 align="center">CopyMany</h1>
 <p align="center"><b>Copy many. Paste in order.</b><br>A free, open-source clipboard manager for Mac.</p>
-<p align="center"><b>Signed download coming soon.</b> Until then, <a href="#install">build it yourself</a> in a few minutes. · macOS 14+, Apple silicon and Intel</p>
+<p align="center"><b>Signed download coming soon.</b> Until then, <a href="#install">build it yourself</a> in a few minutes. · <a href="https://vishalmaniya.github.io/copymany/">Website</a> · macOS 14+, Apple silicon and Intel</p>
 
 ![Opening CopyMany, numbering three items, and pasting them together in order](docs/screenshots/demo.gif)
 
