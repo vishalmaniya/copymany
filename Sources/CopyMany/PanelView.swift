@@ -9,6 +9,9 @@ struct PanelView: View {
     @FocusState private var searchFocused: Bool
 
     let onPick: (ClipItem, Bool) -> Void
+    let onPastePicked: () -> Void
+    let onQueuePicked: () -> Void
+    let onEdit: (ClipItem?) -> Void
     let onOpenSettings: () -> Void
 
     var body: some View {
@@ -64,11 +67,21 @@ struct PanelView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(queue.isActive ? Color.accentColor : Color.primary.opacity(0.07)))
-                .foregroundStyle(queue.isActive ? Color.white : Color.secondary)
+                .background(Capsule().fill(queue.isActive ? Brand.yellow : Color.primary.opacity(0.07)))
+                .foregroundStyle(queue.isActive ? Brand.ink : Color.secondary)
             }
             .buttonStyle(.plain)
             .help("Paste Queue: copy several things, then paste them in order with ⌘V")
+
+            Button { onEdit(nil) } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("New snippet (⌘N)")
 
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
@@ -97,8 +110,8 @@ struct PanelView: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(active ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.05)))
-                    .foregroundStyle(active ? Color.accentColor : Color.secondary)
+                    .background(Capsule().fill(active ? Color.primary.opacity(0.85) : Color.primary.opacity(0.05)))
+                    .foregroundStyle(active ? Color(nsColor: .windowBackgroundColor) : Color.secondary)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -116,11 +129,15 @@ struct PanelView: View {
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        ClipRow(item: item, index: index, isSelected: item.id == selected?.id)
+                        ClipRow(item: item, index: index, isSelected: item.id == selected?.id,
+                                order: model.picked.firstIndex(of: item.id).map { $0 + 1 })
                             .id(item.id)
                             .contentShape(Rectangle())
                             .onTapGesture(count: 2) { onPick(item, false) }
-                            .onTapGesture { model.selectedID = item.id }
+                            .onTapGesture {
+                                model.selectedID = item.id
+                                if NSEvent.modifierFlags.contains(.command) { model.togglePick(item.id) }
+                            }
                             .contextMenu { contextMenu(for: item) }
                     }
                 }
@@ -138,28 +155,71 @@ struct PanelView: View {
     @ViewBuilder
     private func contextMenu(for item: ClipItem) -> some View {
         Button(settings.pasteDirectly ? "Paste" : "Copy") { onPick(item, false) }
-        if item.kind != .image {
-            Button(item.kind == .file ? "Paste Path as Text" : "Paste as Plain Text") { onPick(item, true) }
+        if item.plainText != nil {
+            Button(Self.plainPasteTitle(item.kind)) { onPick(item, true) }
         }
+        Button(model.picked.contains(item.id) ? "Remove from Selection" : "Add to Selection") { model.togglePick(item.id) }
         Divider()
+        Button(item.kind == .text || item.kind == .link ? "Edit…" : "Rename…") { onEdit(item) }
+        if item.kind == .image {
+            Button("Save Image As…") { ImageExporter.save(item) }
+        }
         Button(item.pinned ? "Unpin" : "Pin") { store.togglePin(item.id) }
         Button("Delete", role: .destructive) { store.delete(item.id) }
     }
 
+    private static func plainPasteTitle(_ kind: ClipKind) -> String {
+        switch kind {
+        case .text, .link: return "Paste as Plain Text"
+        case .file: return "Paste Path as Text"
+        case .image: return "Paste Text in Image"
+        }
+    }
+
     // MARK: Footer
 
+    @ViewBuilder
     private func footer(count: Int) -> some View {
+        if model.pickedItems.isEmpty { hints(count: count) } else { pickedBar(model.pickedItems) }
+    }
+
+    private func pickedBar(_ items: [ClipItem]) -> some View {
+        let together = items.allSatisfy { $0.kind == .file }
+            || PasteService.joinedText(items, separator: "") != nil
+        return HStack(spacing: 14) {
+            Text("\(items.count) selected").font(.system(size: 11, weight: .bold))
+            Button(action: onPastePicked) {
+                KeyHint(keys: "↩", label: together ? "Paste together" : "Paste one by one")
+            }
+            if together {
+                Button(action: onQueuePicked) { KeyHint(keys: "⌥↩", label: "Paste one by one") }
+            }
+            Button(action: model.clearPicks) { KeyHint(keys: "Esc", label: "Clear") }
+            Spacer()
+            if PasteService.joinedText(items, separator: "") != nil {
+                Text("Joined with: \(settings.joinStyle.label.components(separatedBy: " (")[0].lowercased())")
+            }
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(Brand.ink)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(Brand.yellow)
+    }
+
+    private func hints(count: Int) -> some View {
         HStack(spacing: 14) {
             KeyHint(keys: "↩", label: settings.pasteDirectly ? "Paste" : "Copy")
             KeyHint(keys: "⇧↩", label: "Plain text")
             KeyHint(keys: "⌘1–9", label: "Quick pick")
+            KeyHint(keys: "⌘S", label: "Select several")
             KeyHint(keys: "⌘P", label: "Pin")
             KeyHint(keys: "⌘⌫", label: "Delete")
-            KeyHint(keys: "⇥", label: "Filter")
             Spacer()
             if queue.isActive {
-                Label("\(queue.items.count) queued — paste with ⌘V", systemImage: "list.number")
-                    .foregroundStyle(Color.accentColor)
+                Label("\(queue.items.count) queued. Paste with ⌘V", systemImage: "list.number")
+                    .foregroundStyle(Color.primary)
             } else {
                 Text("\(count) item\(count == 1 ? "" : "s")")
             }
@@ -177,6 +237,7 @@ struct ClipRow: View {
     let item: ClipItem
     let index: Int
     let isSelected: Bool
+    var order: Int?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -190,26 +251,28 @@ struct ClipRow: View {
                 Text("\(item.sourceAppName ?? item.kind.label) · \(RelativeTime.short(item.copiedAt))")
                     .font(.system(size: 11))
                     .lineLimit(1)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary)
+                    .foregroundStyle(isSelected ? Brand.ink.opacity(0.7) : Color.secondary)
             }
             Spacer(minLength: 6)
             if item.pinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(isSelected ? Color.white : Color.orange)
+                    .foregroundStyle(isSelected ? Brand.ink : Color.secondary)
             }
-            if index < 9 {
+            if let order {
+                OrderBadge(number: order, inverted: isSelected)
+            } else if index < 9 {
                 Text("⌘\(index + 1)")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.secondary.opacity(0.7))
+                    .foregroundStyle(isSelected ? Brand.ink.opacity(0.7) : Color.secondary.opacity(0.7))
             }
         }
-        .foregroundStyle(isSelected ? Color.white : Color.primary)
+        .foregroundStyle(isSelected ? Brand.ink : Color.primary)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(isSelected ? Color.accentColor : Color.clear)
+                .fill(isSelected ? Brand.yellow : order != nil ? Brand.yellow.opacity(0.16) : Color.clear)
         )
     }
 }
@@ -234,6 +297,20 @@ struct ClipIcon: View {
                 .fill(Color.primary.opacity(0.08))
                 .overlay(Image(systemName: item.kind.symbol).font(.system(size: 13)).foregroundStyle(.secondary))
         }
+    }
+}
+
+@MainActor
+enum ImageExporter {
+    static func save(_ item: ClipItem) {
+        guard let source = HistoryStore.shared.imageURL(for: item) else { return }
+        NSApp.activate()
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = (item.name ?? "Image \(item.copiedAt.formatted(.iso8601.year().month().day()))") + ".png"
+        guard panel.runModal() == .OK, let target = panel.url else { return }
+        do { try Data(contentsOf: source).write(to: target, options: .atomic) }
+        catch { NSAlert(error: error).runModal() }
     }
 }
 

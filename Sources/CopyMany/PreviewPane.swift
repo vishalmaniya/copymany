@@ -47,12 +47,25 @@ struct PreviewPane: View {
             linkPreview(item)
         case .image:
             if let image = ImageCache.image(for: item, maxPixel: 1400) {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
-                    .padding(20)
+                VStack(spacing: 12) {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                    if let text = item.plainText {
+                        HStack(spacing: 8) {
+                            Image(systemName: "text.viewfinder").foregroundStyle(.secondary)
+                            Text(text.replacingOccurrences(of: "\n", with: " "))
+                                .lineLimit(1)
+                                .foregroundStyle(.secondary)
+                            Spacer(minLength: 8)
+                            KeyHint(keys: "⇧↩", label: "Paste this text")
+                        }
+                        .font(.system(size: 11))
+                    }
+                }
+                .padding(18)
             } else {
                 Text("Image file is missing").foregroundStyle(.secondary)
             }
@@ -88,7 +101,7 @@ struct PreviewPane: View {
         return VStack(spacing: 12) {
             Image(systemName: url?.scheme == "mailto" ? "envelope.fill" : "link.circle.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
             Text(url?.host ?? url?.scheme ?? "Link")
                 .font(.system(size: 16, weight: .semibold))
             Text(text)
@@ -135,7 +148,8 @@ struct MetadataView: View {
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
-            row("Source", item.sourceAppName ?? "Unknown")
+            if item.name != nil, let text = item.text, item.kind == .file { row("File", (text as NSString).lastPathComponent) }
+            row("Source", item.sourceAppName ?? (item.pinned ? "Snippet" : "Unknown"))
             row("Copied", item.copiedAt.formatted(date: .abbreviated, time: .shortened))
             row("Content", details)
         }

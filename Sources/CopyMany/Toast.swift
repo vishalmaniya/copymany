@@ -66,7 +66,7 @@ private struct ToastView: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.primary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13, weight: .semibold))
                 if let subtitle {

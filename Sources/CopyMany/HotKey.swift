@@ -15,7 +15,7 @@ final class HotKeyManager {
     func register(_ shortcut: Shortcut) -> Bool {
         unregister()
         installHandlerIfNeeded()
-        let id = EventHotKeyID(signature: OSType(0x434C_5354), id: 1) // "CLST"
+        let id = EventHotKeyID(signature: OSType(0x434D_4E59), id: 1) // "CMNY"
         let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, id,
                                          GetApplicationEventTarget(), 0, &hotKeyRef)
         return status == noErr

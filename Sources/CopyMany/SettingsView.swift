@@ -12,7 +12,7 @@ final class SettingsWindowController {
     func show() {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            window.title = "ClipStack Settings"
+            window.title = "CopyMany Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -40,7 +40,7 @@ struct SettingsView: View {
                     ShortcutRecorder(shortcut: $settings.shortcut)
                 }
                 if settings.shortcut == .standard {
-                    Text("Many apps use ⌘⇧V for “Paste and Match Style”. While ClipStack runs it opens the list instead, and ⇧↩ in the list gives you a plain-text paste.")
+                    Text("Many apps use ⌘⇧V for “Paste and Match Style”. While CopyMany runs it opens the list instead, and ⇧↩ in the list gives you a plain-text paste.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -50,6 +50,9 @@ struct SettingsView: View {
                 Toggle("Paste right away after choosing an item", isOn: $settings.pasteDirectly)
                 Picker("Show the list", selection: $settings.popupPosition) {
                     ForEach(PopupPosition.allCases) { Text($0.label).tag($0) }
+                }
+                Picker("Between items pasted together", selection: $settings.joinStyle) {
+                    ForEach(JoinStyle.allCases) { Text($0.label).tag($0) }
                 }
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in setLaunchAtLogin(on) }
@@ -67,6 +70,9 @@ struct SettingsView: View {
                     Text("Never").tag(0)
                 }
                 Toggle("Save copied images", isOn: $settings.captureImages)
+                Toggle("Find text in images (on this Mac)", isOn: $settings.readTextInImages)
+                    .disabled(!settings.captureImages)
+                    .onChange(of: settings.readTextInImages) { _, on in if on { TextRecognizer.shared.readUnreadImages() } }
                 HStack {
                     Text("\(store.items.count) saved · pinned items are always kept")
                         .foregroundStyle(.secondary)
@@ -102,6 +108,12 @@ struct SettingsView: View {
 
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")
+                LabeledContent("Updates") {
+                    Link("See the latest release", destination: Brand.releases)
+                }
+                LabeledContent("Source code") {
+                    Link("GitHub", destination: Brand.website)
+                }
                 LabeledContent("History folder") {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([store.directory])
@@ -129,8 +141,8 @@ struct SettingsView: View {
                 Text(trusted ? "Accessibility access is on" : "Allow Accessibility access")
                     .font(.headline)
                 Text(trusted
-                     ? "ClipStack can paste straight into the app you're using."
-                     : "ClipStack needs this to paste for you and to run the Paste Queue. Without it, ClipStack copies the item and you press ⌘V yourself.")
+                     ? "CopyMany can paste straight into the app you're using."
+                     : "CopyMany needs this to paste for you and to run the Paste Queue. Without it, CopyMany copies the item and you press ⌘V yourself.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -152,7 +164,7 @@ struct SettingsView: View {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             let alert = NSAlert()
             alert.messageText = "Couldn't change the login setting"
-            alert.informativeText = "\(error.localizedDescription)\n\nMove ClipStack to the Applications folder and try again."
+            alert.informativeText = "\(error.localizedDescription)\n\nMove CopyMany to the Applications folder and try again."
             alert.runModal()
         }
     }

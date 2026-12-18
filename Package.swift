@@ -2,9 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "ClipStack",
+    name: "CopyMany",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "ClipStack", path: "Sources/ClipStack")
+        .executableTarget(name: "CopyMany", path: "Sources/CopyMany"),
+        .testTarget(name: "CopyManyTests", dependencies: ["CopyMany"], path: "Tests/CopyManyTests"),
     ]
 )

@@ -36,8 +36,13 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var copiedAt: Date = Date()
     var pinned: Bool = false
     var contentHash: String
+    /// A name the user gave this item. Shown instead of the content in the list.
+    var name: String?
+    /// Text found in an image. nil means the image hasn't been read yet; "" means it has no text.
+    var ocrText: String?
 
     var title: String {
+        if let name, !name.isEmpty { return name }
         switch kind {
         case .text, .link:
             let head = (text ?? "").prefix(2000)
@@ -54,10 +59,21 @@ struct ClipItem: Identifiable, Codable, Equatable {
         }
     }
 
+    /// What a plain-text paste of this item produces, or nil if it has no text.
+    var plainText: String? {
+        switch kind {
+        case .text, .link: return text
+        case .file: return (filePaths ?? []).joined(separator: "\n")
+        case .image: return (ocrText ?? "").isEmpty ? nil : ocrText
+        }
+    }
+
     func matches(_ terms: [String]) -> Bool {
         terms.allSatisfy { term in
             let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
             if let text, text.range(of: term, options: opts) != nil { return true }
+            if let name, name.range(of: term, options: opts) != nil { return true }
+            if let ocrText, ocrText.range(of: term, options: opts) != nil { return true }
             if let app = sourceAppName, app.range(of: term, options: opts) != nil { return true }
             if kind.label.range(of: term, options: opts) != nil { return true }
             return false

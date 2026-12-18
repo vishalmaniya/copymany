@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CopyMany: copy multiple items and paste them in order on Mac</title>
+<meta name="description" content="A free, open-source clipboard manager for Mac. Copy as many things as you like, number the ones you want, and paste them in order. Nothing leaves your Mac.">
+<link rel="canonical" href="https://vishalmaniya.github.io/copymany/">
+<meta property="og:title" content="CopyMany: copy many, paste in order">
+<meta property="og:description" content="A free, open-source clipboard manager for Mac. Number what you copied, then paste it in that order.">
+<meta property="og:image" content="https://vishalmaniya.github.io/copymany/assets/social.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFD02E">
+<link rel="icon" href="assets/mark.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CopyMany","operatingSystem":"macOS 14 or later","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/license/mit"}
+</script>
+<style>
+:root{--yellow:#FFD02E;--ink:#16161A;--paper:#fff;--soft:#F4F4F5;--muted:#5C5C66;--line:#E2E2E6;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;--round:ui-rounded,"SF Pro Rounded",var(--font)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.55 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+h1,h2,h3{line-height:1.05;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,5.5vw,70px);font-weight:800}
+h1 span{display:block;white-space:nowrap}
+h2{font-size:clamp(32px,4vw,48px);font-weight:800}
+h3{font-size:22px;letter-spacing:-.01em;line-height:1.25}
+p{margin:0;max-width:60ch}
+.hero{background:var(--yellow);padding-bottom:76px}
+nav{display:flex;align-items:center;gap:26px;padding:22px 0;font-weight:600;font-size:15px}
+nav .name{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin-right:auto;text-decoration:none}
+nav .name svg{width:30px;height:30px}
+nav a:not(.name){text-decoration:none}
+nav a:hover{text-decoration:underline}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:56px;align-items:center;padding-top:44px}
+.lead{font-size:20px;margin:22px 0 30px;max-width:36ch}
+.btn{display:inline-block;background:var(--ink);color:var(--yellow);font-weight:700;font-size:17px;padding:15px 24px;border-radius:12px;text-decoration:none}
+.btn:hover{background:#2b2b31}
+.fine{font-size:14.5px;margin-top:14px}
+
+/* Try-it demo */
+.demo{background:var(--paper);border-radius:18px;box-shadow:0 24px 50px -18px rgba(90,64,0,.5);overflow:hidden}
+.demo header{padding:15px 18px 12px;font-size:15px;font-weight:650;border-bottom:1px solid var(--line)}
+.clips{list-style:none;margin:0;padding:8px}
+.clip{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}
+.clip:hover{background:var(--soft)}
+.clip[aria-pressed=true]{background:#FFF3C4}
+.clip span.t{flex:1;min-width:0;font-size:15px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.n{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 14px var(--round);border:1.5px solid var(--line);flex:none}
+.clip[aria-pressed=true] .n{background:var(--yellow);border-color:var(--yellow)}
+.actions{display:flex;gap:8px;padding:10px 18px;background:var(--ink)}
+.actions button{font:650 14px var(--font);border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:var(--yellow);color:var(--ink)}
+.actions button.alt{background:#34343b;color:#fff}
+.actions button:disabled{opacity:.4;cursor:default}
+.actions :focus-visible{outline-color:#fff}
+.doc{padding:15px 18px 18px;min-height:142px;font-size:15px}
+.doc b{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.doc output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc .empty{color:var(--muted)}
+
+section{padding:96px 0}
+.pair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+.pair+.pair{margin-top:88px}
+.pair.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.pair.flip>div{order:2}
+.pair p{margin-top:16px;color:#36363d}
+.pair img{width:100%;height:auto;border-radius:16px;display:block}
+kbd{font:600 .86em var(--round);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.dark{background:var(--ink);color:#fff}
+.dark h2{color:var(--yellow);max-width:16ch}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px;margin-top:48px}
+.facts p{color:#C9C9D0;margin-top:8px}
+table{border-collapse:collapse;width:100%;margin-top:36px}
+td{padding:13px 0;border-bottom:1px solid var(--line)}
+td:first-child{width:200px}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 56px;margin-top:44px}
+.qa p{margin-top:8px;color:#36363d}
+.end{background:var(--yellow);padding:84px 0}
+.end .btn{margin-top:28px}
+footer{padding:30px 0;font-size:14.5px;color:var(--muted)}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap}
+@media(max-width:860px){
+  .grid,.pair,.pair.flip,.facts,.qa{grid-template-columns:minmax(0,1fr)}
+  .grid{padding-top:16px;gap:40px}.pair{gap:28px}.pair.flip>div{order:0}
+  section{padding:68px 0}nav{gap:18px}nav a[href="#keys"]{display:none}td:first-child{width:130px}.wrap{padding:0 20px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="hero">
+<div class="wrap">
+<nav aria-label="Main">
+  <a class="name" href="#top" id="top">
+    <svg viewBox="0 0 30 30" aria-hidden="true"><g fill="#16161A" stroke="#FFD02E" stroke-width="1.6"><rect x="11" y="1" width="18" height="18" rx="4.4"/><rect x="6" y="6" width="18" height="18" rx="4.4"/><rect x="1" y="11" width="18" height="18" rx="4.4"/></g><path d="M8.2 17.6l2.4-1.6v8" fill="none" stroke="#FFD02E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    CopyMany
+  </a>
+  <a href="#private">Privacy</a>
+  <a href="#keys">Shortcuts</a>
+  <a href="https://github.com/vishalmaniya/copymany">GitHub</a>
+</nav>
+<div class="grid">
+  <div>
+    <h1><span>Copy many.</span> <span>Paste in order.</span></h1>
+    <p class="lead">A clipboard for Mac that remembers everything you copy, and pastes several things at once in the order you pick.</p>
+    <a class="btn" href="https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip">Download for Mac</a>
+    <p class="fine">Free and open source. macOS 14 or later, Apple silicon and Intel.</p>
+  </div>
+  <div class="demo" id="demo">
+    <header>Try it: click these in any order</header>
+    <ul class="clips" id="clips"></ul>
+    <div class="actions">
+      <button id="all" disabled>Paste together</button>
+      <button id="next" class="alt" disabled>Paste one</button>
+    </div>
+    <div class="doc"><b>Your document</b><output id="out" aria-live="polite"><span class="empty">Nothing pasted yet.</span></output></div>
+  </div>
+</div>
+</div>
+</div>
+
+<main>
+<section>
+<div class="wrap">
+  <div class="pair">
+    <div>
+      <h2>Stop going back for the next one</h2>
+      <p>Name, email, address. Normally that's three trips between two windows. With CopyMany, copy all three, press <kbd>⇧⌘V</kbd>, and <kbd>⌘</kbd>-click them in the order you need.</p>
+      <p>Press <kbd>↩</kbd> to paste them as one block, or <kbd>⌥↩</kbd> to give each one its own <kbd>⌘V</kbd>, which suits forms.</p>
+    </div>
+    <img src="screenshots/01-pick-several.png" width="1824" height="1184" alt="CopyMany with a name, an email and an address numbered 1, 2 and 3, ready to paste together">
+  </div>
+  <div class="pair flip">
+    <div>
+      <h2>Search the words inside screenshots</h2>
+      <p>CopyMany reads the text in images you copy, so typing “invoice” finds the screenshot of one. Press <kbd>⇧↩</kbd> to paste the text instead of the picture.</p>
+      <p>Your Mac does the reading. The image isn't uploaded.</p>
+    </div>
+    <img src="screenshots/02-search-images.png" loading="lazy" width="1824" height="1184" alt="Searching for invoice finds a copied image that contains the word">
+  </div>
+  <div class="pair">
+    <div>
+      <h2>Keep the things you paste every day</h2>
+      <p>Save a reply, a query or an address as a snippet and give it a name. Pinned items stay until you remove them, however long the rest of your history is kept.</p>
+    </div>
+    <img src="screenshots/04-snippets.png" loading="lazy" width="1824" height="1184" alt="Two named snippets in the Pinned tab: New users this week, and Support reply">
+  </div>
+</div>
+</section>
+
+<section class="dark" id="private">
+<div class="wrap">
+  <h2>What you copy stays on your Mac</h2>
+  <div class="facts">
+    <div><h3>No network code</h3><p>No account, no analytics, no update checks. The source is public, so you can check that yourself.</p></div>
+    <div><h3>Passwords are skipped</h3><p>Copies that password managers mark as private are never saved. Neither is anything copied in 1Password, Bitwarden, Apple Passwords and other listed apps.</p></div>
+    <div><h3>You choose what's kept</h3><p>Delete history after 1, 7, 30 or 90 days. Block any app. Pause saving from the menu bar.</p></div>
+    <div><h3>Why it asks for Accessibility access</h3><p>macOS requires it before an app can press ⌘V for you. CopyMany doesn't record what you type, and it still works without access: you press ⌘V yourself.</p></div>
+  </div>
+</div>
+</section>
+
+<section id="keys">
+<div class="wrap">
+  <h2>Hands stay on the keyboard</h2>
+  <table>
+    <tr><td><kbd>⇧⌘V</kbd></td><td>Open your history, from any app</td></tr>
+    <tr><td><kbd>↩</kbd></td><td>Paste</td></tr>
+    <tr><td><kbd>⇧↩</kbd></td><td>Paste without formatting, or paste the text in an image</td></tr>
+    <tr><td><kbd>⌘1</kbd> to <kbd>⌘9</kbd></td><td>Paste one of the top nine</td></tr>
+    <tr><td><kbd>⌘S</kbd> or <kbd>⇧↓</kbd></td><td>Select several, numbered in order</td></tr>
+    <tr><td><kbd>⌥↩</kbd></td><td>Paste the selected items one by one</td></tr>
+    <tr><td><kbd>⌘N</kbd></td><td>Write a new snippet</td></tr>
+  </table>
+</div>
+</section>
+
+<section style="padding-top:0">
+<div class="wrap">
+  <h2>Questions</h2>
+  <div class="qa">
+    <div><h3>Doesn't macOS have clipboard history now?</h3><p>Yes. From macOS 26, Spotlight can show recent copies for up to 7 days. It's handy for finding one thing. CopyMany is for pasting several, in order, and for keeping what you reuse. It also works on macOS 14 and 15.</p></div>
+    <div><h3>Can it paste straight into spreadsheet columns?</h3><p>Yes. In Settings, choose Tab as the text between items. Each item then lands in its own column.</p></div>
+    <div><h3>⇧⌘V already does something in my app</h3><p>You can change the shortcut in Settings.</p></div>
+    <div><h3>What does it cost?</h3><p>Nothing. It's free under the MIT license.</p></div>
+  </div>
+</div>
+</section>
+</main>
+
+<div class="end"><div class="wrap">
+  <h2>Copy something. Then copy something else.</h2>
+  <a class="btn" href="https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip">Download for Mac</a>
+</div></div>
+<footer><div class="wrap"><span>© 2026 Vishal Maniya</span><a href="https://github.com/vishalmaniya/copymany">Source code</a><a href="https://github.com/vishalmaniya/copymany/issues">Report a problem</a></div></footer>
+
+<script>
+const items=[["Alex Morgan","Contacts"],["alex.morgan@example.com","Mail"],["221 Harbor Street, Portland, OR","Notes"],["Order 48213","Safari"]];
+let picks=[],pasted=[];
+const $=id=>document.getElementById(id),list=$("clips");
+items.forEach(([text,app],i)=>{
+  const li=document.createElement("li"),b=document.createElement("button"),n=document.createElement("span"),t=document.createElement("span"),s=document.createElement("small");
+  b.className="clip";b.type="button";n.className="n";n.setAttribute("aria-hidden","true");t.className="t";t.textContent=text;s.textContent=app;
+  t.append(s);b.append(t,n);li.append(b);list.append(li);
+  b.onclick=()=>{picks=picks.includes(i)?picks.filter(x=>x!==i):[...picks,i];draw()};
+});
+function draw(){
+  [...list.querySelectorAll("button")].forEach((b,i)=>{
+    const at=picks.indexOf(i);b.setAttribute("aria-pressed",at>=0);
+    b.querySelector(".n").textContent=at>=0?at+1:"";
+    b.setAttribute("aria-label",items[i][0]+(at>=0?", number "+(at+1):""));
+  });
+  $("all").disabled=$("next").disabled=!picks.length;
+  $("all").textContent=picks.length>1?"Paste "+picks.length+" together":"Paste together";
+  if(pasted.length)$("out").textContent=pasted.join("\n");
+}
+$("all").onclick=()=>{pasted=picks.map(i=>items[i][0]);picks=[];draw()};
+let queueing=false;
+$("next").onclick=()=>{if(!queueing)pasted=[];queueing=picks.length>1;pasted.push(items[picks.shift()][0]);draw()};
+draw();
+</script>
+</body>
+</html>

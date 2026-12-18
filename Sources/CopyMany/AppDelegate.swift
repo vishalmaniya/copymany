@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let store = HistoryStore.shared
         let settings = AppSettings.shared
         store.trim()
+        TextRecognizer.shared.readUnreadImages()
 
         ClipboardMonitor.shared.onCapture = { PasteQueue.shared.captured($0) }
         ClipboardMonitor.shared.start()
@@ -27,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         HotKeyManager.shared.onPress = { PanelController.shared.toggle() }
         if !HotKeyManager.shared.register(settings.shortcut) {
             Toast.show("\(settings.shortcut.display) is already used by another app",
-                       subtitle: "Pick a different shortcut in ClipStack Settings",
+                       subtitle: "Pick a different shortcut in CopyMany Settings",
                        symbol: "exclamationmark.triangle.fill")
         }
 
@@ -51,10 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if !settings.hasLaunchedBefore {
             settings.hasLaunchedBefore = true
-            SettingsWindowController.shared.show()
-            Toast.show("ClipStack is running",
-                       subtitle: "Press \(settings.shortcut.display) to see everything you've copied",
-                       symbol: "doc.on.clipboard.fill")
+            WelcomeWindowController.shared.show()
         }
     }
 
@@ -104,15 +102,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateStatusIcon() {
         guard let button = statusItem?.button else { return }
         let queue = PasteQueue.shared
-        let name: String
+        let name: String?
         if ClipboardMonitor.shared.isPaused {
             name = "pause.circle"
         } else if queue.isActive {
             name = "list.number"
         } else {
-            name = "doc.on.clipboard"
+            name = nil
         }
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "ClipStack")
+        let image = name.map { NSImage(systemSymbolName: $0, accessibilityDescription: "CopyMany") } ?? Brand.menuBarIcon
         image?.isTemplate = true
         button.image = image
         button.imagePosition = .imageLeading
@@ -163,12 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pause.state = monitor.isPaused ? .on : .off
         menu.addItem(pause)
 
+        menu.addItem(ActionMenuItem("New Snippet…") { SnippetEditorController.shared.show() })
+
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("Clear History…") { Self.confirmClear() })
         let prefs = ActionMenuItem("Settings…") { SettingsWindowController.shared.show() }
         prefs.keyEquivalent = ","
         menu.addItem(prefs)
-        let quit = ActionMenuItem("Quit ClipStack") { NSApp.terminate(nil) }
+        let quit = ActionMenuItem("Quit CopyMany") { NSApp.terminate(nil) }
         quit.keyEquivalent = "q"
         menu.addItem(quit)
     }

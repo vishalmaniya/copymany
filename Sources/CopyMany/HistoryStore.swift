@@ -12,23 +12,48 @@ final class HistoryStore: ObservableObject {
     private var pendingSave: DispatchWorkItem?
 
     private init() {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        directory = support.appendingPathComponent("ClipStack", isDirectory: true)
+        directory = Self.dataDirectory()
         imagesDirectory = directory.appendingPathComponent("images", isDirectory: true)
         historyFile = directory.appendingPathComponent("history.json")
 
         let fm = FileManager.default
         try? fm.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
         try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-        load()
-        removeOrphanImages()
+        // Only tidy images when the history was read: otherwise every image looks unused.
+        if load() { removeOrphanImages() }
+    }
+
+    private static func dataDirectory() -> URL {
+        #if DEBUG
+        if let path = ProcessInfo.processInfo.environment["COPYMANY_DATA_DIR"] {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let directory = support.appendingPathComponent("CopyMany", isDirectory: true)
+        // Version 1.0 was called ClipStack. Bring its history along.
+        let old = support.appendingPathComponent("ClipStack", isDirectory: true)
+        if !fm.fileExists(atPath: directory.path), fm.fileExists(atPath: old.appendingPathComponent("history.json").path) {
+            try? fm.moveItem(at: old, to: directory)
+        }
+        return directory
     }
 
     // MARK: Persistence
 
-    private func load() {
-        guard let data = try? Data(contentsOf: historyFile) else { return }
-        items = (try? JSONDecoder().decode([ClipItem].self, from: data)) ?? []
+    /// Returns false if a history file exists but can't be read. That file is set aside, never overwritten.
+    private func load() -> Bool {
+        guard FileManager.default.fileExists(atPath: historyFile.path) else { return true }
+        do {
+            items = try JSONDecoder().decode([ClipItem].self, from: Data(contentsOf: historyFile))
+            return true
+        } catch {
+            let stamp = Int(Date().timeIntervalSince1970)
+            let backup = directory.appendingPathComponent("history-unreadable-\(stamp).json")
+            try? FileManager.default.moveItem(at: historyFile, to: backup)
+            return false
+        }
     }
 
     func saveNow() {
@@ -85,6 +110,40 @@ final class HistoryStore: ObservableObject {
     func togglePin(_ id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         items[index].pinned.toggle()
+        scheduleSave()
+    }
+
+    func setRecognizedText(_ text: String, for id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].ocrText = text
+        scheduleSave()
+    }
+
+    /// Adds a pinned snippet, or changes the name and text of an existing item.
+    func saveSnippet(id: UUID?, name: String, text: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let storedName = name.isEmpty ? nil : name
+        if let id, let index = items.firstIndex(where: { $0.id == id }) {
+            items[index].name = storedName
+            let editable = items[index].kind == .text || items[index].kind == .link
+            if editable, items[index].text != text {
+                items[index].text = text
+                items[index].rtf = nil
+                items[index].kind = ClipboardMonitor.isLink(text) ? .link : .text
+                items[index].contentHash = ClipboardMonitor.textHash(text)
+            }
+        } else {
+            let hash = ClipboardMonitor.textHash(text)
+            if let index = items.firstIndex(where: { $0.contentHash == hash }) {
+                items[index].name = storedName
+                items[index].pinned = true
+            } else {
+                var item = ClipItem(kind: ClipboardMonitor.isLink(text) ? .link : .text, text: text, contentHash: hash)
+                item.name = storedName
+                item.pinned = true
+                items.insert(item, at: 0)
+            }
+        }
         scheduleSave()
     }
 
