@@ -26,6 +26,11 @@ A signed and notarized app opens with a normal double-click. Don't publish a rel
 4. Run the command it prints to publish. The file must be called `CopyMany.zip`, because the download links depend on it.
 5. On a Mac that has never run CopyMany, download it from the release page and open it.
 
+### First signed release only
+
+- Put the download button back in `README.md`, linking to `https://github.com/vishalmaniya/copymany/releases/latest/download/CopyMany.zip`, and replace the build steps under Install.
+- Turn on GitHub Pages (branch `main`, folder `/docs`), then add the website link to the README and the repo.
+
 ## Homebrew
 
 Create a repo called `homebrew-tap` and add `Casks/copymany.rb`, with the version and SHA-256 from step 3:
