@@ -7,8 +7,15 @@
 
 Your Mac pastes one thing at a time. CopyMany remembers everything you copy, lets you number the items you want, and pastes them in that order.
 
+### Copied over something you still needed?
+
+It's still there. Press ⇧⌘V, then ⌘2 to paste the one you copied before.
+
+![Copying a tracking number, then copying something else, then pasting the tracking number with ⌘2](docs/screenshots/previous-copy.gif)
+
 ## What it does
 
+- **Get back what you copied earlier.** A new ⌘C doesn't replace the old one. Both stay in your history.
 - **Paste several things at once.** ⌘-click items to number them, then press ↩. They're joined with a new line, space, comma or tab, so tab fills spreadsheet columns.
 - **Or one at a time.** Press ⌥↩, and each ⌘V pastes the next item. Good for forms.
 - **Search everything, including text inside images.** Type “invoice” to find a screenshot of one, and press ⇧↩ to paste its text.

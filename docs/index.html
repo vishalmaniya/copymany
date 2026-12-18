@@ -130,13 +130,24 @@ footer .wrap{display:flex;gap:24px;flex-wrap:wrap}
 <div class="wrap">
   <div class="pair">
     <div>
+      <h2>Copied over something you still needed?</h2>
+      <p>You copy a tracking number, then copy something else, and the tracking number is gone. With CopyMany, both are kept.</p>
+      <p>Press <kbd>⇧⌘V</kbd>, then <kbd>⌘2</kbd> to paste the one before. No going back to find it again.</p>
+    </div>
+    <picture>
+      <source srcset="screenshots/06-previous-copy.png" media="(prefers-reduced-motion: reduce)">
+      <img src="screenshots/previous-copy.gif" width="1824" height="1264" alt="Copying a tracking number, then copying something else, then pasting the tracking number with ⌘2">
+    </picture>
+  </div>
+  <div class="pair flip">
+    <div>
       <h2>Stop going back for the next one</h2>
       <p>Name, email, address. Normally that's three trips between two windows. With CopyMany, copy all three, press <kbd>⇧⌘V</kbd>, and <kbd>⌘</kbd>-click them in the order you need.</p>
       <p>Press <kbd>↩</kbd> to paste them as one block, or <kbd>⌥↩</kbd> to give each one its own <kbd>⌘V</kbd>, which suits forms.</p>
     </div>
     <img src="screenshots/01-pick-several.png" width="1824" height="1184" alt="CopyMany with a name, an email and an address numbered 1, 2 and 3, ready to paste together">
   </div>
-  <div class="pair flip">
+  <div class="pair">
     <div>
       <h2>Search the words inside screenshots</h2>
       <p>CopyMany reads the text in images you copy, so typing “invoice” finds the screenshot of one. Press <kbd>⇧↩</kbd> to paste the text instead of the picture.</p>
@@ -144,7 +155,7 @@ footer .wrap{display:flex;gap:24px;flex-wrap:wrap}
     </div>
     <img src="screenshots/02-search-images.png" loading="lazy" width="1824" height="1184" alt="Searching for invoice finds a copied image that contains the word">
   </div>
-  <div class="pair">
+  <div class="pair flip">
     <div>
       <h2>Keep the things you paste every day</h2>
       <p>Save a reply, a query or an address as a snippet and give it a name. Pinned items stay until you remove them, however long the rest of your history is kept.</p>
@@ -173,7 +184,7 @@ footer .wrap{display:flex;gap:24px;flex-wrap:wrap}
     <tr><td><kbd>⇧⌘V</kbd></td><td>Open your history, from any app</td></tr>
     <tr><td><kbd>↩</kbd></td><td>Paste</td></tr>
     <tr><td><kbd>⇧↩</kbd></td><td>Paste without formatting, or paste the text in an image</td></tr>
-    <tr><td><kbd>⌘1</kbd> to <kbd>⌘9</kbd></td><td>Paste one of the top nine</td></tr>
+    <tr><td><kbd>⌘1</kbd> to <kbd>⌘9</kbd></td><td>Paste one of the top nine. <kbd>⌘2</kbd> is the one before your latest copy</td></tr>
     <tr><td><kbd>⌘S</kbd> or <kbd>⇧↓</kbd></td><td>Select several, numbered in order</td></tr>
     <tr><td><kbd>⌥↩</kbd></td><td>Paste the selected items one by one</td></tr>
     <tr><td><kbd>⌘N</kbd></td><td>Write a new snippet</td></tr>

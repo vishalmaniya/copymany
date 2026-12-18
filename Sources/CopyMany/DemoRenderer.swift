@@ -42,6 +42,35 @@ enum DemoRenderer {
         }
         frames.append((captioned(render(AnyView(PastedNote(lines: store.demoTexts(picks.map(id)))), PanelController.size, light), "Press ↩. All pasted, in order."), 2.4))
         writeGIF(frames, to: output.appendingPathComponent("demo.gif"))
+        previousCopy(output, light)
+    }
+
+    /// Copy one thing, then copy something else, then paste the first. Runs last because it adds items.
+    private static func previousCopy(_ output: URL, _ light: NSAppearance) {
+        let tracking = "1Z 4F7 208 63 1140 5526", lunch = "Tuesday 12:30, the cafe downstairs"
+        func note(_ title: String, _ lines: [String], highlight: String? = nil) -> CGImage {
+            render(AnyView(DemoNote(title: title, lines: lines, highlight: highlight)), PanelController.size, light)
+        }
+        let store = HistoryStore.shared
+        for (text, app, bundle, minutes) in [(tracking, "Mail", "com.apple.mail", 2.0), (lunch, "Notes", "com.apple.Notes", 0)] {
+            var item = ClipItem(kind: .text, text: text, contentHash: text)
+            item.sourceAppName = app
+            item.sourceBundleID = bundle
+            item.copiedAt = Date().addingTimeInterval(-minutes * 60)
+            store.add(item)
+        }
+        let open = PanelModel()
+        let chosen = PanelModel()
+        chosen.selectedID = store.items.first { $0.text == tracking }?.id
+        let panelFrame = captioned(shot(chosen, light), "Press ⌘2 to paste the one before")
+        writeGIF([
+            (captioned(note("Your order has shipped", ["Tracking number", tracking], highlight: tracking), "Copy a tracking number"), 1.7),
+            (captioned(note("Team lunch", ["When and where", lunch], highlight: lunch), "Then copy something else"), 1.7),
+            (captioned(shot(open, light), "Need the first one? Press ⇧⌘V"), 1.6),
+            (panelFrame, 1.5),
+            (captioned(note("Message to Sam", ["Here's the tracking number:", tracking]), "It was never lost"), 2.4),
+        ], to: output.appendingPathComponent("previous-copy.gif"))
+        write(panelFrame, to: output, "06-previous-copy")
     }
 
     // MARK: Sample data
@@ -190,12 +219,34 @@ enum DemoRenderer {
         for (image, delay) in frames {
             CGImageDestinationAddImage(target, image, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary)
         }
-        print(CGImageDestinationFinalize(target) ? "Wrote demo.gif" : "Couldn't write demo.gif")
+        print(CGImageDestinationFinalize(target) ? "Wrote \(url.lastPathComponent)" : "Couldn't write \(url.lastPathComponent)")
     }
 }
 
 private extension HistoryStore {
     func demoTexts(_ ids: [UUID]) -> [String] { ids.compactMap { id in items.first { $0.id == id }?.text } }
+}
+
+/// A plain document, with one line optionally shown as selected text.
+private struct DemoNote: View {
+    let title: String
+    let lines: [String]
+    let highlight: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.system(size: 26, weight: .bold)).padding(.bottom, 6)
+            ForEach(lines, id: \.self) { line in
+                Text(line).font(.system(size: 20))
+                    .background(line == highlight ? Color(red: 0.70, green: 0.84, blue: 1) : .clear)
+            }
+            Spacer()
+        }
+        .foregroundStyle(.black)
+        .padding(40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.white)
+    }
 }
 
 private struct PastedNote: View {
